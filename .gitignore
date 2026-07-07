@@ -1,0 +1,11 @@
+# 資格情報（絶対にコミットしない）
+.env
+
+# 個人データ（応募先企業名を含む）
+*.db
+backup/
+
+# Python
+__pycache__/
+*.pyc
+venv/
