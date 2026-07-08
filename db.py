@@ -187,13 +187,23 @@ def update_status(company: str, status: str):
 
 
 def upcoming_events(days: int = 30):
+    """まだ終わっていない予定（進行中を含む）。
+    時刻あり: 開始＋所要時間（未設定は60分仮定）を過ぎたら一覧から消える
+    終日（日付のみ）: その日が終わるまで出る"""
     with get_conn() as conn:
         return conn.execute(
             """SELECT e.*, c.name AS company
                FROM events e JOIN companies c ON c.id = e.company_id
                WHERE e.event_at IS NOT NULL
-                 AND date(e.event_at) BETWEEN date('now', 'localtime')
-                                          AND date('now', 'localtime', ?)
+                 AND date(e.event_at) <= date('now', 'localtime', ?)
+                 AND (
+                   (length(e.event_at) = 16
+                    AND datetime(e.event_at, '+' || COALESCE(e.duration_min, 60) || ' minutes')
+                        >= datetime('now', 'localtime'))
+                   OR
+                   (length(e.event_at) = 10
+                    AND date(e.event_at) >= date('now', 'localtime'))
+                 )
                ORDER BY e.event_at""",
             (f"+{days} days",),
         ).fetchall()
